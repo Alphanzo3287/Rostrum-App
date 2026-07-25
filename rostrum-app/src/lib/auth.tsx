@@ -8,6 +8,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
+import { shareOrigin } from './native';
 import type { Profile, Socials } from './types';
 
 interface SignUpInput { email: string; password: string; displayName: string; handle?: string; }
@@ -109,7 +110,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => { setRecoveryMode(false); await supabase.auth.signOut(); };
 
   const resetPasswordForEmail: AuthCtx['resetPasswordForEmail'] = async (email) => {
-    const redirectTo = `${window.location.origin}/?recovery=1`;
+    // On native the WebView origin is not a real URL Supabase can redirect
+    // to — send recovery links to the website instead (shared account, so
+    // a password set there works in the app immediately).
+    const redirectTo = `${shareOrigin}/?recovery=1`;
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
     if (error) throw error;
   };

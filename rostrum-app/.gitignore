@@ -1,0 +1,26 @@
+# dependencies / build output
+node_modules/
+dist/
+
+# local env (VITE_* values are public, but keep local overrides out of git)
+.env.local
+*.local
+
+# native build artifacts (the ios/ and android/ PROJECTS are committed;
+# their build products are not)
+ios/App/Pods/
+ios/App/build/
+ios/App/App/public/
+ios/App/DerivedData/
+ios/App/output/
+ios/App/App/capacitor.config.json
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+
+.DS_Store

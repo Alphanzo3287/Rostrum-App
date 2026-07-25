@@ -12,6 +12,7 @@ import { useAuth } from '../lib/auth';
 import { C, ui, display, mono, solidGold, a } from '../lib/theme';
 import { Avatar } from '../components/ui';
 import { ShareButton } from '../components/ShareSheet';
+import { shareOrigin } from '../lib/native';
 
 const FMT: Record<string, string> = {
   oxford:'Oxford · Formal', cross_exam:'Cross-Examination', lincoln_douglas:'Lincoln–Douglas',
@@ -91,7 +92,7 @@ export function ScheduledScreen({ debateId, onBack, onStarted }: {
   const when = d.scheduled_at ? new Date(d.scheduled_at) : null;
   const ms = when ? when.getTime() - now : 0;
   const live = ms <= 0;
-  const url = typeof window !== 'undefined' ? `${window.location.origin}/debate/${debateId}` : '';
+  const url = `${shareOrigin}/debate/${debateId}`;
 
   return (
     <div style={{ position:'absolute', inset:0, overflowY:'auto', background:C.base }}>

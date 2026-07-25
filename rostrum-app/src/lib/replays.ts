@@ -3,6 +3,7 @@
 // Replay listing + playback + host management (visibility / delete).
 // =====================================================================
 import { supabase } from './supabaseClient';
+import { fnUrl } from './native';
 
 export interface ReplayItem {
   id: string; title: string; format: string | null; status: string;
@@ -24,7 +25,7 @@ export function isReplayExpired(createdAt: string, hostIsPro: boolean): boolean 
 
 async function authedPost<T = any>(body: unknown): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
-  const res = await fetch('/.netlify/functions/replay', {
+  const res = await fetch(fnUrl('replay'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
     body: JSON.stringify(body),

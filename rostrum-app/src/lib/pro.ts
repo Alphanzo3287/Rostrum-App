@@ -6,6 +6,7 @@
 // =====================================================================
 import { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient';
+import { fnUrl, canPurchaseInApp, PURCHASES_UNAVAILABLE_MSG } from './native';
 import type { Profile } from './types';
 import { C, a } from './theme';
 
@@ -53,7 +54,7 @@ export function fetchProPricing(): Promise<ProPricing> {
   if (pricingPromise) return pricingPromise;
   pricingPromise = (async () => {
     try {
-      const res = await fetch('/.netlify/functions/stripe-pro-prices');
+      const res = await fetch(fnUrl('stripe-pro-prices'));
       if (!res.ok) throw new Error(String(res.status));
       const out = await res.json();
       if (!out?.monthly?.price || !out?.annual?.price) throw new Error('malformed');
@@ -95,8 +96,9 @@ export function isPro(profile?: Pick<Profile, 'pro_until'> | null): boolean {
 
 /** Start the Stripe Checkout flow for Pro and redirect to it. */
 export async function subscribeToPro(plan: ProPlanId): Promise<void> {
+  if (!canPurchaseInApp) throw new Error(PURCHASES_UNAVAILABLE_MSG);
   const { data: { session } } = await supabase.auth.getSession();
-  const res = await fetch('/.netlify/functions/stripe-pro-subscribe', {
+  const res = await fetch(fnUrl('stripe-pro-subscribe'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
     body: JSON.stringify({ plan }),
@@ -109,7 +111,7 @@ export async function subscribeToPro(plan: ProPlanId): Promise<void> {
 /** Open Stripe's hosted billing portal (update card, view invoices, cancel). */
 export async function openBillingPortal(): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
-  const res = await fetch('/.netlify/functions/stripe-billing-portal', {
+  const res = await fetch(fnUrl('stripe-billing-portal'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token ?? ''}` },
   });

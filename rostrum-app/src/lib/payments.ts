@@ -5,11 +5,12 @@
 // that talk to Stripe. Amounts are ALWAYS decided server-side.
 // =====================================================================
 import { supabase } from './supabaseClient';
+import { fnUrl, canPurchaseInApp, PURCHASES_UNAVAILABLE_MSG } from './native';
 
 async function authedPost<T = any>(fn: string, body: unknown = {}): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
-  const res = await fetch(`/.netlify/functions/${fn}`, {
+  const res = await fetch(fnUrl(fn), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(body),
@@ -82,12 +83,16 @@ export const startPayoutOnboarding = () => authedPost<{ url: string }>('stripe-c
 export const refreshPayoutStatus = () => authedPost<CreatorAccount>('stripe-account-status');
 
 /* ---- Buy & send a gift directly with real money (no wallet top-up step) ---- */
-export const startGiftCheckout = (toUserId: string, opts: { tierId?: string; amountCents?: number; debateId?: string }) =>
-  authedPost<{ url: string }>('stripe-gift-checkout', { toUserId, ...opts });
+export const startGiftCheckout = (toUserId: string, opts: { tierId?: string; amountCents?: number; debateId?: string }) => {
+  if (!canPurchaseInApp) return Promise.reject(new Error(PURCHASES_UNAVAILABLE_MSG));
+  return authedPost<{ url: string }>('stripe-gift-checkout', { toUserId, ...opts });
+};
 
 /* ---- Pay-per-view debate entry (Oxford / Legacy) ---- */
-export const startDebateEntryCheckout = (debateId: string) =>
-  authedPost<{ url: string }>('stripe-debate-entry-checkout', { debateId });
+export const startDebateEntryCheckout = (debateId: string) => {
+  if (!canPurchaseInApp) return Promise.reject(new Error(PURCHASES_UNAVAILABLE_MSG));
+  return authedPost<{ url: string }>('stripe-debate-entry-checkout', { debateId });
+};
 export async function hasPaidDebateEntry(debateId: string): Promise<boolean> {
   const { data, error } = await supabase.rpc('has_paid_debate_entry', { p_debate: debateId });
   if (error) return false;

@@ -3,6 +3,7 @@
 // Client access to Gavel, the academic fact-checker.
 // =====================================================================
 import { supabase } from './supabaseClient';
+import { fnUrl } from './native';
 
 export interface FactSource {
   title: string; year: number | null; authors: string; journal: string; citations: number; url: string;
@@ -31,7 +32,7 @@ export type GavelMode = 'quick' | 'detailed' | 'deep';
 export async function askGavel(input: { tool: GavelTool; question?: string; transcript?: string; topic?: string; mode?: GavelMode }): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
-  const res = await fetch('/.netlify/functions/gavel-assist', {
+  const res = await fetch(fnUrl('gavel-assist'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(input),
@@ -45,7 +46,7 @@ export async function askGavel(input: { tool: GavelTool; question?: string; tran
 export async function findSourcesFor(query: string, topic?: string): Promise<FactSource[]> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
-  const res = await fetch('/.netlify/functions/gavel-assist', {
+  const res = await fetch(fnUrl('gavel-assist'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({ tool: 'sources', question: query, topic }),
@@ -62,7 +63,7 @@ export async function askGavelStream(
 ): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
-  const res = await fetch('/.netlify/functions/gavel-stream', {
+  const res = await fetch(fnUrl('gavel-stream'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(input),
@@ -82,7 +83,7 @@ export async function askGavelStream(
 export async function requestFactCheck(debateId: string, claim: string): Promise<FactCheck> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
-  const res = await fetch('/.netlify/functions/gavel-factcheck', {
+  const res = await fetch(fnUrl('gavel-factcheck'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({ debateId, claim }),
@@ -116,7 +117,7 @@ export async function listFactChecks(debateId: string): Promise<FactCheck[]> {
 export async function autoExtractCheck(debateId: string, transcript: string): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
-  await fetch('/.netlify/functions/gavel-extract', {
+  await fetch(fnUrl('gavel-extract'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({ debateId, transcript }),
