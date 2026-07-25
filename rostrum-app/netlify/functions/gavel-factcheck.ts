@@ -7,6 +7,7 @@ import type { Handler } from '@netlify/functions';
 import { supabaseAdmin, userFromToken } from '../../src/server/supabaseAdmin';
 import { runFactCheck } from '../../src/server/gavelCore';
 import { requirePro } from '../../src/server/proAccess';
+import { withCors } from '../../src/server/cors';
 
 const MAX_CLAIM_LEN = 1000;
 const HOURLY_LIMIT = 15;
@@ -22,7 +23,7 @@ const CACHE_DAYS = 7;            // the same claim yields the same verdict
 const normalizeClaim = (c: string) =>
   c.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
 
-export const handler: Handler = async (event) => {
+const baseHandler: Handler = async (event) => {
   // WALL CLOCK starts here, not at runFactCheck. Netlify kills the whole
   // invocation at ~10s, and auth + the Pro gate + the rate-limit read all spend
   // real time before the pipeline begins. Budgeting only the pipeline let the
@@ -104,3 +105,5 @@ function safeBody(raw: string | null): any { try { return raw ? JSON.parse(raw) 
 function json(statusCode: number, body: unknown) {
   return { statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
+
+export const handler = withCors(baseHandler);

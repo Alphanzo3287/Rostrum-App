@@ -16,6 +16,7 @@
 // =====================================================================
 import type { Handler } from '@netlify/functions';
 import Stripe from 'stripe';
+import { withCors } from '../../src/server/cors';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -26,7 +27,7 @@ const LOOKUP_KEYS = {
 
 type PlanId = keyof typeof LOOKUP_KEYS;
 
-export const handler: Handler = async (event) => {
+const baseHandler: Handler = async (event) => {
   if (event.httpMethod !== 'GET') return json(405, { error: 'method not allowed' });
 
   try {
@@ -123,3 +124,5 @@ function json(statusCode: number, body: unknown, extraHeaders: Record<string, st
     body: JSON.stringify(body),
   };
 }
+
+export const handler = withCors(baseHandler);

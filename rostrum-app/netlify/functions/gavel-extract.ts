@@ -12,10 +12,11 @@ import type { Handler } from '@netlify/functions';
 import { supabaseAdmin, userFromToken } from '../../src/server/supabaseAdmin';
 import { runFactCheck, extractClaimFromTranscript } from '../../src/server/gavelCore';
 import { requirePro } from '../../src/server/proAccess';
+import { withCors } from '../../src/server/cors';
 
 const COOLDOWN_MS = 35_000;   // at most one auto-check per debate per 35s
 
-export const handler: Handler = async (event) => {
+const baseHandler: Handler = async (event) => {
   const t0 = Date.now();
   const elapsed = () => Date.now() - t0;
   if (event.httpMethod !== 'POST') return json(405, { error: 'method not allowed' });
@@ -73,3 +74,5 @@ function safeBody(raw: string | null): any { try { return raw ? JSON.parse(raw) 
 function json(statusCode: number, body: unknown) {
   return { statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
+
+export const handler = withCors(baseHandler);

@@ -9,11 +9,12 @@ import type { Handler } from '@netlify/functions';
 import { userFromToken } from '../../src/server/supabaseAdmin';
 import { assist, findSources, type GavelMode } from '../../src/server/gavelCore';
 import { requirePro } from '../../src/server/proAccess';
+import { withCors } from '../../src/server/cors';
 
 const TOOLS = new Set(['chat', 'summarize', 'fallacies', 'steelman', 'rebuttal', 'context', 'explain']);
 const MODES = new Set(['quick', 'detailed', 'deep']);
 
-export const handler: Handler = async (event) => {
+const baseHandler: Handler = async (event) => {
   const t0 = Date.now();   // wall clock — auth + the Pro gate spend real time
   if (event.httpMethod !== 'POST') return json(405, { error: 'method not allowed' });
   const user = await userFromToken(event.headers.authorization || event.headers.Authorization);
@@ -56,3 +57,5 @@ function safeBody(raw: string | null): any { try { return raw ? JSON.parse(raw) 
 function json(statusCode: number, body: unknown) {
   return { statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
+
+export const handler = withCors(baseHandler);
