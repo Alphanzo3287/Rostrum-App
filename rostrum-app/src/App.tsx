@@ -57,12 +57,14 @@ import { hasPaidDebateEntry, startDebateEntryCheckout } from './lib/payments';
 import type { DebateRole, Side } from './lib/types';
 import { C, ui, display, solidGold, ghostBtn, a } from './lib/theme';
 import { isPro } from './lib/pro';
+import { NativeDeepLinks } from './lib/nativeDeepLinks';
 
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <BrowserRouter>
+          <NativeDeepLinks />
           <Gate />
         </BrowserRouter>
       </AuthProvider>
