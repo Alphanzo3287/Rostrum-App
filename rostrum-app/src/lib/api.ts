@@ -5,6 +5,7 @@
 // them honest); house-rule writes go through SECURITY DEFINER RPCs.
 // =====================================================================
 import { supabase } from './supabaseClient';
+import { downscaleForThumbnail } from './downscaleImage';
 import type {
   Debate, Segment, Participant, Tally, DebateResult, Question,
   Profile, Team, TeamMember, Achievement, DebateFormat, Visibility, Side, DebateRole, TeamRole,
@@ -145,6 +146,10 @@ export async function createDebate(input: CreateDebateInput): Promise<Debate> {
 
   // 2) upload the cover thumbnail (foldered by uid for the storage policy)
   if (input.thumbnailFile) {
+    // Covers double as YouTube thumbnails, and YouTube hard-rejects >2MB.
+    // Downscale on-device so an oversized upload can never silently cost a
+    // stream its thumbnail again.
+    input.thumbnailFile = await downscaleForThumbnail(input.thumbnailFile);
     const ext = input.thumbnailFile.name.split('.').pop() ?? 'png';
     const path = `${user.id}/${d.id}.${ext}`;
     const { error: upErr } = await supabase.storage
