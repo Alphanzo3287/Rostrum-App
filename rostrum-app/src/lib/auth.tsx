@@ -23,7 +23,7 @@ interface AuthCtx {
   loading: boolean;
   recoveryMode: boolean;   // landed here from a password-reset email link
   mfaRequired: boolean;    // signed in at aal1 but a verified 2FA factor exists → must step up
-  signUp: (i: SignUpInput) => Promise<void>;
+  signUp: (i: SignUpInput) => Promise<{ needsConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   completeOnboarding: (i: OnboardInput) => Promise<void>;
@@ -92,11 +92,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [syncSession]);
 
   const signUp: AuthCtx['signUp'] = async ({ email, password, displayName, handle }) => {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(), password,
       options: { data: { display_name: displayName, handle } }, // -> handle_new_user()
     });
     if (error) throw error;
+    // When "Confirm email" is on, Supabase returns a user but NO session —
+    // the user must click the emailed link first. Tell the screen so it can
+    // show a "check your email" card instead of silently doing nothing.
+    return { needsConfirmation: !data.session };
   };
 
   const signIn: AuthCtx['signIn'] = async (email, password) => {

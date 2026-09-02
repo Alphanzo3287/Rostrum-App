@@ -18,6 +18,7 @@ export function AuthScreen({ onSignedUp, notice }: { onSignedUp: () => void; not
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
+  const [confirmSent, setConfirmSent] = useState(false);
   const isMobile = useIsTablet();
 
   async function submit() {
@@ -25,8 +26,15 @@ export function AuthScreen({ onSignedUp, notice }: { onSignedUp: () => void; not
     try {
       if (mode === 'signup') {
         if (!name.trim()) throw new Error('Add a display name');
-        await signUp({ email, password: pw, displayName: name });
-        onSignedUp();
+        const { needsConfirmation } = await signUp({ email, password: pw, displayName: name });
+        if (needsConfirmation) {
+          // Email confirmation is required — no session yet. Show the
+          // check-your-email card instead of calling onSignedUp (which
+          // assumes an active session and would silently no-op).
+          setConfirmSent(true);
+        } else {
+          onSignedUp();
+        }
       } else {
         await signIn(email, pw);
       }
@@ -175,6 +183,19 @@ export function AuthScreen({ onSignedUp, notice }: { onSignedUp: () => void; not
                 </button>
               </>
             )
+          ) : confirmSent ? (
+            <>
+              <div style={{ padding:'16px 18px', borderRadius:10, fontFamily:ui, fontSize:13.5, lineHeight:1.6,
+                color:C.jadeHi, background:a(C.jade,'14'), border:`1px solid ${a(C.jade,'44')}` }}>
+                <div style={{ fontWeight:700, fontSize:15, marginBottom:6 }}>Check your email</div>
+                We sent a confirmation link to <strong>{email.trim()}</strong>. Open it to activate your
+                account, then come back and log in. If it isn't in your inbox within a minute, check spam.
+              </div>
+              <button onClick={() => { setConfirmSent(false); setMode('login'); setErr(null); }}
+                style={{ ...solidGold, width:'100%', marginTop:18, padding:'14px', fontSize:14.5 }}>
+                Back to login
+              </button>
+            </>
           ) : (
           <>
           {/* Mode toggle */}
