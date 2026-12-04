@@ -11,6 +11,7 @@ import type { Handler } from '@netlify/functions';
 import { S3Client, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { supabaseAdmin, userFromToken } from '../../src/server/supabaseAdmin';
+import { withCors } from '../../src/server/cors';
 
 const BUCKET = process.env.S3_BUCKET || 'recordings';
 const s3 = new S3Client({
@@ -39,7 +40,7 @@ function objectKey(location: string): string {
   return s;
 }
 
-export const handler: Handler = async (event) => {
+const baseHandler: Handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'POST only' });
 
   const user = await userFromToken(event.headers.authorization || event.headers.Authorization);
@@ -110,3 +111,5 @@ export const handler: Handler = async (event) => {
       return json(400, { error: `unknown action: ${action}` });
   }
 };
+
+export const handler = withCors(baseHandler);

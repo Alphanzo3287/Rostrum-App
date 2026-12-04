@@ -1,0 +1,20 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "REPLACE_WITH_TEAM_ID.site.rostrums.app",
+        "paths": [
+          "/debate/*",
+          "/broadcast/*",
+          "/replay/*",
+          "/u/*",
+          "/tournament/*",
+          "/community/*",
+          "/pro",
+          "/earnings"
+        ]
+      }
+    ]
+  }
+}

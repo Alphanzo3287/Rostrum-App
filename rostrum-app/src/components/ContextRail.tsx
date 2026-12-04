@@ -16,6 +16,7 @@ import type { Side, Question, Segment } from '../lib/types';
 import { C, ui, display, mono, solidGold, field, a } from '../lib/theme';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../lib/auth';
+import { shareOrigin } from '../lib/native';
 import { Avatar } from './ui';
 import { ShareButton } from './ShareSheet';
 import { publishBcastControl } from '../lib/livekit';
@@ -233,7 +234,7 @@ function ChatPanel({ debateId }: { debateId: string }) {
 
 /* ----- invite (host) ----- */
 function InvitePanel({ debateId, format }: { debateId: string; format?: string }) {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const origin = shareOrigin;
   const allSeats: { label: string; q: string; color: string }[] = [
     { label: 'Proposition debater', q: 'role=debater&side=prop', color: C.jadeHi },
     { label: 'Opposition debater',  q: 'role=debater&side=opp',  color: C.garnetHi },

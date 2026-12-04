@@ -8,6 +8,7 @@ import { userFromToken } from '../../src/server/supabaseAdmin';
 import { buildAssistPrompt, assistRequestConfig, needsFreshEvidence, type GavelMode } from '../../src/server/gavelCore';
 import { selectDomains } from '../../src/server/gavelSources';
 import { requirePro } from '../../src/server/proAccess';
+import { corsHeaders } from '../../src/server/cors';
 
 const MODES = new Set(['quick', 'detailed', 'deep']);
 const WEB_TOOL_VERSIONS = ['web_search_20260318', 'web_search_20260209', 'web_search_20250305'];
@@ -16,21 +17,27 @@ let webToolIdx = 0;
 let webToolSupported = true;
 
 export default async (req: Request): Promise<Response> => {
-  if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
+  // v2 (Request/Response) function — apply CORS inline; the withCors
+  // wrapper in src/server/cors.ts only fits v1 handlers.
+  const cors = corsHeaders(req.headers.get('origin'));
+  const respond = (body: BodyInit | null | undefined, init: ResponseInit = {}) =>
+    new Response(body, { ...init, headers: { ...(init.headers as Record<string, string> ?? {}), ...cors } });
+  if (req.method === 'OPTIONS') return respond(null, { status: 204 });
+  if (req.method !== 'POST') return respond('method not allowed', { status: 405 });
 
   const user = await userFromToken(req.headers.get('authorization') ?? undefined);
-  if (!user) return new Response('unauthorized', { status: 401 });
-  if (!process.env.ANTHROPIC_API_KEY) return new Response('Gavel is not configured (missing ANTHROPIC_API_KEY).', { status: 503 });
+  if (!user) return respond('unauthorized', { status: 401 });
+  if (!process.env.ANTHROPIC_API_KEY) return respond('Gavel is not configured (missing ANTHROPIC_API_KEY).', { status: 503 });
 
   // PAID FEATURE — enforced server-side, not just in the UI.
   const gate = await requirePro(user.id);
-  if (!gate.ok) return new Response(gate.reason, { status: 402 });
+  if (!gate.ok) return respond(gate.reason, { status: 402 });
 
   const body = await req.json().catch(() => ({} as any));
   const tool = String(body.tool || 'chat');
   const mode = (MODES.has(String(body.mode)) ? String(body.mode) : 'quick') as GavelMode;
   if ((tool === 'chat' || tool === 'explain') && !String(body.question || '').trim()) {
-    return new Response('enter a claim or question', { status: 400 });
+    return respond('enter a claim or question', { status: 400 });
   }
 
   const { system, user: userMsg } = buildAssistPrompt(tool, {
@@ -80,9 +87,9 @@ export default async (req: Request): Promise<Response> => {
       upstream = await call(false, useWeb, useDomains);
       continue;
     }
-    return new Response(`Gavel request rejected: ${errBody.slice(0, 160)}`, { status: 502 });
+    return respond(`Gavel request rejected: ${errBody.slice(0, 160)}`, { status: 502 });
   }
-  if (!upstream.ok || !upstream.body) return new Response(`Gavel unavailable (${upstream.status})`, { status: 502 });
+  if (!upstream.ok || !upstream.body) return respond(`Gavel unavailable (${upstream.status})`, { status: 502 });
 
   const reader = upstream.body.getReader();
   const decoder = new TextDecoder();
@@ -112,7 +119,7 @@ export default async (req: Request): Promise<Response> => {
     cancel() { try { reader.cancel(); } catch { /* ignore */ } },
   });
 
-  return new Response(stream, {
+  return respond(stream, {
     headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' },
   });
 };

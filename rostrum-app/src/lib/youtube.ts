@@ -4,11 +4,12 @@
 // Connect once via OAuth; create/manage broadcasts per debate.
 // =====================================================================
 import { supabase } from './supabaseClient';
+import { fnUrl, isNativeApp } from './native';
 
 async function authedPost<T = any>(fn: string, body: unknown = {}): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
-  const res = await fetch(`/.netlify/functions/${fn}`, {
+  const res = await fetch(fnUrl(fn), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(body),
@@ -47,8 +48,16 @@ export async function connectYouTube(): Promise<void> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
   // Redirect the browser to the auth function, carrying the JWT as state.
-  window.location.href =
-    `/.netlify/functions/youtube-auth?action=connect&token=${session.access_token}`;
+  const url = `${fnUrl('youtube-auth')}?action=connect&token=${session.access_token}`;
+  if (isNativeApp) {
+    // Google OAuth must not run inside the WebView (Google blocks embedded
+    // user-agents, and the redirect chain ends on the website anyway).
+    // Open the system browser; connection status is stored server-side and
+    // refreshes when the user returns to the app.
+    window.open(url, '_blank');
+    return;
+  }
+  window.location.href = url;
 }
 
 /** Revoke and remove the YouTube connection. */

@@ -4,11 +4,12 @@
 // authenticated with the user's Supabase access token.
 // =====================================================================
 import { supabase } from './supabaseClient';
+import { fnUrl } from './native';
 
 async function authedPost<T = any>(fn: string, body: unknown): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('not authenticated');
-  const res = await fetch(`/.netlify/functions/${fn}`, {
+  const res = await fetch(fnUrl(fn), {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(body),

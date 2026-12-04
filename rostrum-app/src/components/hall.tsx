@@ -19,6 +19,7 @@ import type { RoomMember } from '../lib/useRoom';
 import type { Profile, Side, Team } from '../lib/types';
 import type { FloorStats } from '../lib/api';
 import { getMyTeams, getSideIdentity, setSideCustomIdentity, setSideTeam, type SideIdentity } from '../lib/api';
+import { shareOrigin } from '../lib/native';
 
 const STAGE_BACKDROP = '/stage-backdrop.jpg';
 
@@ -498,7 +499,7 @@ function WaitingSeatCard({ side, member, debateId, canInvite, onContextMenu, bin
   const [copied, setCopied] = useState(false);
   const invite = async () => {
     try {
-      const url = `${window.location.origin}/debate/${debateId}/join?role=debater&side=${side}`;
+      const url = `${shareOrigin}/debate/${debateId}/join?role=debater&side=${side}`;
       await navigator.clipboard.writeText(url);
       setCopied(true); setTimeout(() => setCopied(false), 1800);
     } catch { /* clipboard blocked — non-fatal */ }

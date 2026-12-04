@@ -16,6 +16,7 @@ import {
   StreamOutput, StreamProtocol, AccessToken, EncodingOptionsPreset,
 } from 'livekit-server-sdk';
 import { supabaseAdmin, userFromToken } from '../../src/server/supabaseAdmin';
+import { withCors } from '../../src/server/cors';
 
 const SITE = process.env.PUBLIC_SITE_URL || process.env.URL || 'https://rostrums.site';
 
@@ -34,7 +35,7 @@ const egress = new EgressClient(httpUrl, KEY, SECRET);
 
 const PUBLISH = (canPublish: boolean) => ({ canPublish, canSubscribe: true, canPublishData: true });
 
-export const handler: Handler = async (event) => {
+const baseHandler: Handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'method not allowed' });
 
   const user = await userFromToken(event.headers.authorization || event.headers.Authorization);
@@ -201,3 +202,5 @@ function safeBody(b?: string | null) { try { return JSON.parse(b || '{}'); } cat
 function json(statusCode: number, body: unknown) {
   return { statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
+
+export const handler = withCors(baseHandler);

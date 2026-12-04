@@ -16,6 +16,7 @@
 import type { Handler } from '@netlify/functions';
 import Stripe from 'stripe';
 import { supabaseAdmin, userFromToken } from '../../src/server/supabaseAdmin';
+import { withCors } from '../../src/server/cors';
 
 // Managed Payments (enabled on this account) requires API version
 // 2025-03-31.basil+; the SDK's pinned default (2025-02-24.acacia) is
@@ -37,7 +38,7 @@ export const PRO_PLANS = {
 } as const;
 export type ProPlanId = keyof typeof PRO_PLANS;
 
-export const handler: Handler = async (event) => {
+const baseHandler: Handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'method not allowed' });
 
   const user = await userFromToken(event.headers.authorization || event.headers.Authorization);
@@ -110,3 +111,5 @@ function safeBody(raw: string | null): any {
 function json(statusCode: number, body: unknown) {
   return { statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) };
 }
+
+export const handler = withCors(baseHandler);

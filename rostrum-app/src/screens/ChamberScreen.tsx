@@ -13,6 +13,7 @@ import { useAuth } from '../lib/auth';
 import { useRoom, type RoomMember } from '../lib/useRoom';
 import { useDebate } from '../lib/useDebate';
 import { useYouTubeStream } from '../lib/useYouTubeStream';
+import { shareOrigin } from '../lib/native';
 import {
   joinDebate, getBroadcastState, subscribeBroadcastState, getResults,
   getFloorStats, getTally, castVote, listParticipants, demoteToAudience, promoteToRole, setSpotlight,
@@ -251,7 +252,7 @@ export function ChamberScreen({ debateId, onLeave, onEnded }: {
         <div style={{ fontFamily:display, fontSize:18, color:C.ink, fontWeight:700, overflow:'hidden',
           whiteSpace:'nowrap', textOverflow:'ellipsis', letterSpacing:'-.01em' }}>{dz.debate?.motion ?? '…'}</div>
         <div style={{ marginLeft:'auto', display:'flex', alignItems:'center', gap:16, fontFamily:mono, fontSize:12, color:C.dim }}>
-          <ShareButton compact url={typeof window!=='undefined' ? `${window.location.origin}/debate/${debateId}` : ''}
+          <ShareButton compact url={`${shareOrigin}/debate/${debateId}`}
             title={dz.debate?.motion ?? 'A debate on The Rostrum'}
             text={dz.debate?.motion ? `Watch: ${dz.debate.motion}` : 'Watch this debate on The Rostrum'} />
           <span>{Math.max(dz.debate?.viewer_count ?? 0, room.members.length).toLocaleString()} watching</span>

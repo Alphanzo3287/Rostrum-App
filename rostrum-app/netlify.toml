@@ -3,6 +3,12 @@
   publish = "dist"
   functions = "netlify/functions"
 
+# iOS Universal Links: Apple requires this exact path served as JSON
+[[headers]]
+  for = "/.well-known/apple-app-site-association"
+  [headers.values]
+    Content-Type = "application/json"
+
 # SPA fallback — let React Router handle client-side routes
 [[redirects]]
   from = "/*"
